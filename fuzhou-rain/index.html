@@ -90,6 +90,16 @@ input::-moz-range-thumb{border:0;border-radius:50%;background:#ffebcc}
 @media(max-aspect-ratio:4/5){#layers{top:calc(11dvh + 75px);right:4vw;max-width:92vw}#layers button{padding:0 7px;font-size:12px}}
 @media(max-width:370px){#utilities{gap:3px}#layers button{padding:0 5px}}
 @media(max-height:530px){#layers{top:58px}}
+.guide{display:flex;align-items:center;gap:7px;height:42px;padding:0 15px;border-radius:24px;text-decoration:none;color:inherit;font-size:13px;letter-spacing:.06em;outline-offset:4px}
+.guide svg{width:18px;height:18px}
+.guide:hover,.guide:focus-visible{background:#27252b;color:var(--gold)}
+@media(max-width:660px),(max-height:530px){.guide{height:36px;padding:0 11px;font-size:12px;gap:5px}}
+@media(max-width:465px){
+  .guide{position:absolute;top:calc(100% + 6px);right:0;height:32px;min-width:100%;justify-content:center;letter-spacing:.08em}
+  .guide svg{height:15px;width:15px}
+  #utilities:has(#layersToggle[aria-expanded=true]) .guide{visibility:hidden}
+}
+@media(max-width:355px){h1{letter-spacing:.05em}}
 </style>
 </head>
 <body>
@@ -100,6 +110,7 @@ input::-moz-range-thumb{border:0;border-radius:50%;background:#ffebcc}
 </main>
 <div id="header"><h1>福州的雨夜<span class="seal">榕</span></h1><div class="sub">三坊七巷<i></i>凌晨两点</div></div>
 <div id="utilities">
+<a class="glass guide" href="./how-it-works/" aria-label="实现原理"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3 5 4 2 4v15c3 0 6-1 10 2 4-3 7-2 10-2V4c-3 0-6-1-10 2Zm0 0v15"/></svg><span>实现原理</span></a>
 <button id="layersToggle" aria-label="查看光照分层" class="glass" aria-expanded="false" aria-controls="layers" title="光照分层 (D)"><svg viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></button>
 <button id="hide" class="glass" aria-label="隐藏界面" title="隐藏界面 (H)"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
 <button id="full" class="glass" aria-label="切换全屏" title="切换全屏 (F)"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></svg></button>
@@ -116,6 +127,7 @@ input::-moz-range-thumb{border:0;border-radius:50%;background:#ffebcc}
 <button id="restore" aria-label="显示界面"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <div id="notice"></div>
 <script src="./renderer.js"></script>
-<script src="./scene.js"></script>
+<script src="./weather.js"></script>
+<script src="./scene.js?v=2"></script>
 </body>
 </html>

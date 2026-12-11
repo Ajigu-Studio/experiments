@@ -9,3 +9,9 @@ Tap a lantern to switch it on or off. Try changing the rain, shining the flashli
 Four independent lighting passes, a relative depth map and a normal map were created from the same Gemini image. The renderer uses Three.js r181 and runs in the browser. The light separation method was inspired by [KANA’s experiment](https://x.com/KanaWorks_AI/status/2130907191117062567). The Three.js MIT license is included in the renderer.
 
 The [ajigu website](https://ajigu.com/) hosts the experiment gallery.
+
+### [How the rain works](https://experiments.ajigu.com/fuzhou-rain/how-it-works/)
+
+The illustrated article uses the scene's `weather.js` for raindrops, eaves,
+road boundaries and ripples. The diagram uses high-contrast colors over the
+still photo. Only the main scene applies the GPU lighting and water distortion.
