@@ -4,24 +4,29 @@ const mapInfo = {
   alley: ["alley.jpg", "原图。巷子里四盏灯都亮着，可以对照墙上的暖光和石板路上的倒影。"],
   normal: ["normal.jpg", "法线图里的颜色代表表面朝向。对照一下石板路、门板和两侧的墙。"],
   depth: ["depth.jpg", "深度图记录相对远近。沿着石板路从脚下看到巷子尽头，灰度也在变化。"],
-  light2: ["light2.png", "左侧远灯的光照图。顺着小灯笼往下看，台阶和水里的红光也在里面。"]
+  off: ["how-it-works/left-far-off.jpg", "Gemini 生成的关灯图。左远灯的灯纸还在，门框和积水里的暖光暗了下来。"],
+  light2: ["light2.png", "校正、相减、去噪后得到的光照比例图。往下看，台阶和水里的红光也在里面。"]
 };
-const mapImage = document.querySelector("#map");
-const mapCaption = document.querySelector("#map-note");
 const maps = document.querySelector("#maps");
-maps.hidden = false;
-maps.addEventListener("click", event => {
-  const selected = event.target.closest("[data-map]");
-  if (!selected) return;
-  const [file, description] = mapInfo[selected.dataset.map];
-  mapImage.src = "../" + file;
-  mapImage.alt = description;
-  mapCaption.textContent = description;
-  for (const button of maps.children) button.setAttribute("aria-pressed", String(button === selected));
-});
-mapImage.addEventListener("error", () => {
-  mapCaption.textContent = "这张图暂时没加载出来，请点其他图层或重试。";
-});
+const pictureURL = file => "../" + file;
+for (const panel of [maps, document.querySelector("#passes")]) {
+  const figure = panel.closest("figure");
+  const image = figure.querySelector("img");
+  const caption = figure.querySelector("figcaption");
+  panel.hidden = false;
+  panel.addEventListener("click", event => {
+    const selected = event.target.closest("[data-map]");
+    if (!selected) return;
+    const [file, description] = mapInfo[selected.dataset.map];
+    image.src = pictureURL(file);
+    image.alt = description;
+    caption.textContent = description;
+    for (const button of panel.children) button.setAttribute("aria-pressed", String(button === selected));
+  });
+  image.addEventListener("error", () => {
+    caption.textContent = "这张图暂时没加载出来，请点其他图层或重试。";
+  });
+}
 
 const view = document.querySelector("#weather-view");
 const marks = document.querySelector("#marks").getContext("2d");
@@ -174,6 +179,12 @@ resume.addEventListener("click", () => {
   opener.focus({ preventScroll: true });
   opener.scrollIntoView({ block: "center" });
 });
+function visitFigure(button, figure, focus) {
+  opener = button;
+  figure.append(resume);
+  focus.focus({ preventScroll: true });
+  figure.scrollIntoView({ block: "center" });
+}
 for (const button of document.querySelectorAll("[data-show]")) {
   button.hidden = false;
   button.addEventListener("click", () => {
@@ -188,10 +199,6 @@ for (const button of document.querySelectorAll("[data-show]")) {
     } else {
       maps.querySelector('[data-map="' + id + '"]').click();
     }
-    opener = button;
-    const figure = panel.closest("figure");
-    figure.append(resume);
-    panel.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
-    figure.scrollIntoView({ block: "center" });
+    visitFigure(button, panel.closest("figure"), panel.querySelector('[aria-pressed="true"]'));
   });
 }

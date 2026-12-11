@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#10161c">
-  <title>雨怎么知道哪里有屋檐？ · 福州的雨夜 · ajigu</title>
-  <meta name="description" content="关掉雨丝，看看水纹还在不在。用《福州的雨夜》的原图、落点和光照图，拆解一张静态图片里的雨、积水和四盏灯笼。">
+  <title>一张图，怎么变成能玩的雨夜？ · 福州的雨夜 · ajigu</title>
+  <meta name="description" content="从 Gemini 生成的巷子图开始，动手拆解四盏灯的光、手电筒、视差、雨和水纹，再看浏览器怎样把这些效果合在一起。">
   <link rel="canonical" href="https://experiments.ajigu.com/fuzhou-rain/how-it-works/">
-  <meta property="og:title" content="雨怎么知道哪里有屋檐？">
+  <meta property="og:title" content="一张图，怎么变成能玩的雨夜？">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://experiments.ajigu.com/fuzhou-rain/how-it-works/">
   <meta property="og:image" content="https://experiments.ajigu.com/fuzhou-rain/alley.jpg">
@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="./article.css">
   <script defer src="../weather.js"></script>
   <script defer src="./article.js"></script>
+  <script defer src="../renderer.js"></script>
+  <script defer src="./lighting.js"></script>
 </head>
 <body>
   <nav aria-label="文章导航">
@@ -25,9 +27,85 @@
     <article>
       <header>
         <div class="byline"><span class="seal">榕</span>福州的雨夜 <i></i> 实现原理</div>
-        <h1>雨怎么知道哪里有屋檐？</h1>
-        <p>关掉「空中雨丝」，再看看路中间那摊水。</p>
+        <h1>一张图，怎么变成能玩的雨夜？</h1>
+        <p>关掉左远灯，看看台阶和水里的倒影。</p>
       </header>
+      <figure id="light-lab">
+        <div class="frame" id="lanterns">
+          <img id="base-photo" src="../alley.jpg" width="1344" height="756" alt="福州三坊七巷，四盏红灯笼照着雨后的石板路。">
+          <canvas id="relight" hidden aria-hidden="true"></canvas>
+        </div>
+        <div id="light-controls" class="controls" role="group" aria-label="按画面从左到右开关灯笼" hidden>
+          <button data-lamp="0" aria-pressed="true">左近灯</button>
+          <button data-lamp="2" aria-pressed="true">左远灯</button>
+          <button data-lamp="3" aria-pressed="true">右远灯</button>
+          <button data-lamp="1" aria-pressed="true">右近灯</button>
+          <button id="torch" aria-pressed="false">手电筒</button>
+        </div>
+        <figcaption id="light-note" aria-live="polite">四盏灯全亮时的底图。下面可以对照同一条巷子的关灯图。</figcaption>
+      </figure>
+      <div class="copy">
+        <p>灯笼在画面的上半截，它的倒影在最底下。点一下灯笼，隔着一大段石板路，两头却能一起暗下来。</p>
+        <p>我用 Gemini 生成了一张福州三坊七巷的夜景，再用 Codex 把它做成了一个网页。这里面有两道工序。先把一张图里混在一起的光分开，顺便把巷子里物体的远近和朝向记下来。等你点灯、移动手电筒或拨动雨量，浏览器就拿这些材料重新算画面。</p>
+        <div class="contents" aria-label="文章目录">
+          <a href="#materials">准备素材</a><a href="#light">分离灯光</a><a href="#space">空间与手电</a><a href="#weather">雨和水纹</a><a href="#sound">雨声与雷电</a><a href="#render">实时合成</a>
+        </div>
+        <h2 id="materials"><span>01</span>四盏灯，需要画几张图？</h2>
+        <p>每盏灯都能开、关，四盏灯就有 16 种组合。要是每种组合都生成一张，切换时只要墙上的砖缝挪了一点，整面墙就会跟着跳一下。</p>
+        <p>我只做了五张夜景。先留一张四盏灯全亮的原图，再从这张原图分别出发，每次只关掉一盏。这样每次比较，想找的变化就只有一盏灯的光。</p>
+        <p>拿左远灯举例。它很小，旁边还有一盏差不多大的，所以我在提示词里既写了它是从左数第二盏，也标了灯心在画面里的位置。</p>
+        <details>
+          <summary>看看当时怎么跟 Gemini 说的</summary>
+          <p>下面是这次编辑指令的中文节选。</p>
+          <blockquote>只熄灭巷子中心偏左、木门上方的那盏小灯笼。从左数第二盏，灯心在画面宽度的 43.4%、高度的 44.2% 处。保留暗红色的灯纸、骨架和流苏。去掉它在旁边墙面上的暖光和湿石板上的倒影，另外三盏灯和远处的白色墙灯保持原样。锁定机位、曝光和构图。</blockquote>
+        </details>
+        <p>最后再让 Gemini 对着同一张原图生成一张深度图和一张法线图。算上前面的五张，一共七张，尺寸都是 1344 × 756。下面先看其中两张。</p>
+        <h2 id="light"><span>02</span>把一盏灯的光单独拿出来</h2>
+        <p>在「全亮原图」和「只关左远灯」之间来回切换。先看那扇小木门，再看水里的红光。最后点「提取结果」，这两处变化就出现在同一张黑底图里了。</p>
+      </div>
+      <figure class="maps" id="difference">
+        <div class="frame">
+          <img id="comparison" src="../alley.jpg" loading="lazy" width="1344" height="756" alt="四盏灯全亮的巷子原图">
+        </div>
+        <div id="passes" class="controls" role="group" aria-label="比较关灯前后和分离出的光照" hidden>
+          <button data-map="alley" aria-pressed="true">全亮原图</button>
+          <button data-map="off" aria-pressed="false">只关左远灯</button>
+          <button data-map="light2" aria-pressed="false">提取结果</button>
+        </div>
+        <figcaption id="pass-note" aria-live="polite">原图。注意左边第二盏小灯笼、门槛和水里的红色倒影。</figcaption>
+      </figure>
+      <div class="copy">
+        <p>假设有块石板，亮灯时测到的亮度是 80，关灯后还剩 50。那少掉的 30，大致就是这盏灯照在石板上的光。把这个比较做遍整张图，就能找到它照过的每一个地方。</p>
+        <p>实际做的时候有个麻烦。明明要求别动其他地方，生成的两张图还是会偏一点，连远处的墙也会变暗。直接相减，砖缝边上就会多出一条亮线。</p>
+        <p>所以先用远离这盏灯的地方做参照，把两张图对齐、校正明暗，再比较红、绿、蓝三个通道，滤掉零碎的变化。左远灯这一组，程序测出的横向和纵向偏移量分别只有 0.10 和 0.14 个像素。</p>
+        <details>
+          <summary>网页里为什么存的是比例？</summary>
+          <p>先把图片的颜色换算到能直接做加减法的线性空间。上面那块石板要减掉 30，换成比例就是 30 ÷ 80，也就是 37.5%。这个比例分别存在红、绿、蓝三个通道里。黑底图展示的是编码后的比例，亮的地方表示关灯时相应的颜色要扣得多。</p>
+          <p>打包时把比例 <code>d</code> 写成 <code>1 − √(1 − d)</code>，让接近全暗的区域保留更多精度。网页读到数值 <code>s</code> 后，用 <code>s × (2 − s)</code> 还原比例，再乘以底图对应位置的亮度。</p>
+        </details>
+        <p>四盏灯各算一份。你关掉哪几盏，网页就从全亮图里减去哪几份光。最终网页用的是一张全亮底图、四张光照比例图，再加深度图和法线图。四张关灯图完成了任务，玩的时候就用不到它们了。<a href="#light-lab">回到上图试试同时关两盏灯</a>。</p>
+        <h2 id="space"><span>03</span>手电筒怎么知道照到了墙？</h2>
+        <p>单看原图，灰色的墙和灰色的石板颜色差不多。可手电筒从墙上扫到地面，打光的角度变了。网页还得知道两件事，这一小块离我多远，朝着哪个方向。</p>
+      </div>
+      <figure class="maps">
+        <div class="frame">
+          <img id="map" src="../normal.jpg" loading="lazy" width="1344" height="756" alt="法线图中，地面和两侧墙壁因朝向不同而呈现不同颜色。">
+        </div>
+        <div id="maps" class="controls" role="group" aria-label="比较场景素材" hidden>
+          <button data-map="alley" aria-pressed="false">原图</button>
+          <button data-map="normal" aria-pressed="true">法线图</button>
+          <button data-map="depth" aria-pressed="false">深度图</button>
+        </div>
+        <figcaption id="map-note" aria-live="polite">法线图里的颜色代表表面朝向。对照一下石板路、门板和两侧的墙。</figcaption>
+      </figure>
+      <div class="copy">
+        <p><button class="jump" data-show="depth" hidden>看深度图</button><noscript>深度图</noscript>，近处偏白，巷子尽头偏黑。移动鼠标时，程序让近处的门框多挪一点，远处的墙少挪一点。两者错开几像素，就有了探头看进巷子的感觉。远处的雾也会更浓一点。</p>
+        <p><button class="jump" data-show="normal" hidden>再看法线图</button><noscript>再看法线图</noscript>。把手掌平放，再竖起来，掌心的朝向就变了。这张图用红、绿、蓝三个数记录朝向。看看石板路和墙角，颜色恰好在转弯的地方分开。</p>
+        <p>手电筒先在指针周围画出一束中心亮、边缘暗的光，再按远近和朝向调整亮度。正对光的地方亮些，斜着擦过的地方暗些。<button id="try-torch" class="jump" hidden>打开手电，扫过墙角试试</button></p>
+        <p>这也解释了为什么视角只能轻轻动一下。深度图记的是画面里看得见的东西，既量不出准确的米数，也没拍到墙背后。镜头真往前走几步，就得补出原来被挡住的景物。</p>
+        <h2 id="weather"><span>04</span>雨怎么知道哪里有屋檐？</h2>
+        <p>先关掉「空中雨丝」，盯着积水看几秒。雨丝没了，水里还在冒圈。反过来，只关掉「地面水纹」，巷子里还下着雨，地上的水却静了。</p>
+      </div>
       <figure class="demo" id="rain">
         <div class="frame" id="weather-view">
           <img src="../alley.jpg" width="1344" height="756" alt="福州三坊七巷的夜景。石板路从远处的巷口延伸到近处的积水，两边是挑出的屋檐。">
@@ -46,42 +124,29 @@
         <noscript>这张图是雨夜的底图。开启 JavaScript 可以逐层开关雨丝、水纹和滴水。</noscript>
       </figure>
       <div class="copy">
-        <p>雨丝没了，水里还在冒圈。反过来，把雨丝打开，关掉「地面水纹」，巷子里还下着雨，地上的水却静了。</p>
-        <p>其实，程序根本没算每一滴雨会落在哪儿。空中画的是一条条斜线，地上画的是一圈圈椭圆。它们各画各的。实验里的雨量滑块同时管着这两件事。雨越大，空中的细线越多，地上冒出来的圈也越多。</p>
-        <h2><span>01</span>先在石板路上画两条线</h2>
-        <p>拿手指顺着石板路两边往远处划，越往巷子深处，两条线就越靠近。代码里有个叫 <code>bank(y)</code> 的函数，给它画面中的一个高度，它就告诉我，这一行的路从哪里开始，到哪里结束。</p>
-        <p>上图的蓝色区域就是这么画出来的。<button class="jump" data-show="water" hidden>只看地面水纹</button><noscript>只看地面水纹</noscript>，点一下左边的门槛，再点路中间。门槛在界线外，点上去没有水纹。路中间在界线内，就从手指下面散开三圈水纹。</p>
-        <p>自动冒出来的水纹也大致沿着这条路分布。每四个落点里，有一个专门放在近处那摊积水里。远处的圈小而扁，近处的大一些。在完整实验里，程序会把圈边的画面挪动几个像素。灯笼的倒影一弯一弯，看起来就像水面在晃。</p>
-        <h2><span>02</span>屋檐只记了 11 个位置</h2>
-        <p><button class="jump" data-show="drips" hidden>只看屋檐滴水</button><noscript>只看屋檐滴水</noscript>，留意左边大灯笼旁边的几个金点，水滴总从同一个地方掉下来，越往下落越快，还会被风吹偏一点。</p>
-        <p>为了让你看清楚，图解里把滴水染成了金色，水纹染成了蓝色。这 11 个位置是对着底图手动标出来的。它们只管水从哪里往下滴。空中的雨丝依旧可以从屋檐前面划过。让人觉得檐下能避雨的，很大一部分原因是门槛边上没那么多水花。</p>
-        <p>仔细看也会发现破绽。蓝线沿着路的大致轮廓画，没绕开每一级台阶。要在三维空间里算出雨会不会被屋檐截住，还得知道屋檐伸出多远、离地多高，才能判断哪滴雨会撞上它。</p>
-      </div>
-      <figure class="maps">
-        <div class="frame">
-          <img id="map" src="../normal.jpg" loading="lazy" width="1344" height="756" alt="法线图中，地面和两侧墙壁因朝向不同而呈现不同颜色。">
+        <p>程序根本没算每一滴雨会落在哪儿。空中画的是随风倾斜的短线，地上画的是一圈圈扩大的椭圆。雨量滑块同时管着两者的数量。为了让你看清楚，图解里把水纹染成了蓝色，屋檐滴水染成了金色。</p>
+        <p><button class="jump" data-show="water" hidden>只看地面水纹</button><noscript>只看地面水纹</noscript>，点一下左边的门槛，再点路中间。给程序一个高度，<code>bank(y)</code> 就能算出这一行的路从哪儿开始，到哪儿结束。在蓝线里面点一下，会从手指下面散开三圈水纹。</p>
+        <p>自动出现的水纹里，每四个落点就有一个专门放在近处那摊积水里。完整实验还会把水纹边缘的画面挪动几个像素，灯笼的倒影就跟着弯了。遇到竖直的墙，法线图会让这部分扭曲减弱。</p>
+        <p><button class="jump" data-show="drips" hidden>只看屋檐滴水</button><noscript>只看屋檐滴水</noscript>，水滴总从图上标好的 11 个位置出发，越往下掉越快。雨丝仍然能从屋檐前面划过，只是门槛旁边少了水花，看起来就像屋檐把雨挡住了。仔细看蓝线，会发现它只沿着路的大致轮廓走，没绕开每一级台阶。</p>
+        <h2 id="sound"><span>05</span>雨声从哪儿来？</h2>
+        <p>闭上眼听一场雨，能听到两种声音。远处是连成一片的沙沙声，近处偶尔有几滴特别清楚，啪嗒一下。</p>
+        <p>第一次点「雨声」时，浏览器用 Web Audio 在本地生成两条音轨。一条把随机噪声过滤成连续的雨幕，再掺进长短、轻重各异的水滴声。另一条留下低沉的部分，做出远雷。雨量往上推，雨声先变大，接近一半时雷声才开始混进来。</p>
+        <div class="timing" aria-label="同一轮雷雨中，第一次闪电后约 0.37 秒再闪一次，约 0.76 秒后响雷">
+          <div><b>0 秒</b>第一次闪光</div><div><b>0.37 秒</b>第二次闪光</div><div><b>0.76 秒</b>雷声传来</div>
         </div>
-        <div id="maps" class="controls" role="group" aria-label="比较场景素材" hidden>
-          <button data-map="alley" aria-pressed="false">原图</button>
-          <button data-map="normal" aria-pressed="true">法线图</button>
-          <button data-map="depth" aria-pressed="false">深度图</button>
-          <button data-map="light2" aria-pressed="false">左远灯</button>
-        </div>
-        <figcaption id="map-note" aria-live="polite">法线图里的颜色代表表面朝向。对照一下石板路、门板和两侧的墙。</figcaption>
-      </figure>
-      <div class="copy">
-        <h2><span>03</span>一圈水纹要是碰到墙呢？</h2>
-        <p>圈的中心落在路上，边缘还是可能扫到墙。这里就用到了上面那张花花绿绿的图。</p>
-        <p>把手掌放平，再竖起来，掌心朝向就变了。法线图把这种朝向记成颜色。画水纹时，程序会看这一小块表面是不是朝上。越像竖起来的墙，水纹和倒影的扭曲就越弱。</p>
-        <p><button class="jump" data-show="depth" hidden>切到深度图</button><noscript>切到深度图</noscript>，看的是另一件事。同样是墙，巷口的墙离你近，拐角的墙离你远。移动鼠标时，近处和远处的景物会错开一点，手电筒照过去的亮度也有差别。光凭这张图，推不出屋檐背后藏着什么。</p>
-        <h2><span>04</span>关灯，怎么连倒影也一起关了？</h2>
-        <p><button class="jump" data-show="light2" hidden>单独看左远灯</button><noscript>单独看左远灯</noscript>，能看到一盏小灯笼、一截台阶，还有画面下方一条断断续续的红光。灯离水面这么远，它们却在同一张图里。</p>
-        <p>我用 Gemini 生成这张巷子图，再让它每次只熄灭一盏灯。把亮灯和灭灯的两张图对齐，逐个位置比较亮度和颜色，就能估出这盏灯照亮了哪些地方。四盏灯，分别做了四份。</p>
-        <p>网页里关灯的时候，就把对应的那份光慢慢减掉。台阶和水里的倒影也在这份光里，自然会跟着暗下来。这个办法最怕两张图里有东西挪了位置，哪怕只是一块砖，算出来也可能多出一条亮边。</p>
-        <p class="endnote">回到巷子里，把雨量拉到零，点一下积水，再关掉左边远处的灯笼。水纹还能往外走，圈里映着的那抹红色却会暗下去。</p>
+        <p>闪电和雷声共用一个 27 秒的循环。把雨量开大，打开声音，先看天亮两下，再听雷声。这个间隔是程序里写好的，没有根据巷子的深度去算雷有多远。</p>
+        <h2 id="render"><span>06</span>点一下灯，网页做了什么？</h2>
+        <p>假设你正拿手电照着积水，这时又关了左远灯。下一帧画面里，浏览器要同时处理好几件事。</p>
+        <ol class="steps">
+          <li><strong>更新开关。</strong>给灯笼设一个目标亮度，让它在接下来的几帧逐渐暗下去。手电的光斑也会追着你的指针移动。</li>
+          <li><strong>找准位置。</strong>先按深度算出视角偏移，再根据水纹调整取色位置。底图和四张光照图一起偏移，倒影才能贴在水面上。</li>
+          <li><strong>算这一点的颜色。</strong>扣掉正在熄灭的灯光，加上雾、闪电和手电的光，最后画上雨丝和涟漪。灯旁的雨偏暖，手电扫过的雨也会亮起来。</li>
+        </ol>
+        <p>这部分用 Three.js 写成着色器，交给显卡并行计算。支持 WebGPU 的浏览器可以用 WebGPU，也能在 WebGL 2 上运行。图都准备好以后，开关灯、调雨量、照手电都在浏览器里完成，无需等 AI 再生成一张。</p>
+        <p class="endnote">这套做法适合机位固定的场景。比如看装修效果图时，单独关掉客厅的主灯，看看只开灯带时墙上会留下什么样的光影。要是想走进房间、转过身看看沙发背后，单靠这几张图就不够了。</p>
         <footer>
-          <a class="back" href="../">回到雨夜试一试 <span aria-hidden="true">→</span></a>
-          <div>光照分层的做法参考了 <a href="https://x.com/KanaWorks_AI/status/2130907191117062567">KANA 的实验</a>。<br>查看源码 <a href="https://github.com/Ajigu-Studio/experiments/blob/main/fuzhou-rain/weather.js">雨丝与水纹</a> · <a href="https://github.com/Ajigu-Studio/experiments/tree/main/fuzhou-rain">完整实验</a></div>
+          <a class="back" href="../">回到雨夜，把它们合起来试试 <span aria-hidden="true">→</span></a>
+          <div>光照分层的做法参考了 <a href="https://x.com/KanaWorks_AI/status/2130907191117062567">KANA 的实验</a>。<br>查看源码 <a href="https://github.com/Ajigu-Studio/experiments/blob/main/fuzhou-rain/scene.js">交互与声音</a> · <a href="https://github.com/Ajigu-Studio/experiments/blob/main/fuzhou-rain/weather.js">雨丝与水纹</a> · <a href="https://github.com/Ajigu-Studio/experiments/tree/main/fuzhou-rain">完整实验</a></div>
         </footer>
       </div>
     </article>

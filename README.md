@@ -10,8 +10,10 @@ Four independent lighting passes, a relative depth map and a normal map were cre
 
 The [ajigu website](https://ajigu.com/) hosts the experiment gallery.
 
-### [How the rain works](https://experiments.ajigu.com/fuzhou-rain/how-it-works/)
+### [How the interactive scene works](https://experiments.ajigu.com/fuzhou-rain/how-it-works/)
 
 The illustrated article uses the scene's `weather.js` for raindrops, eaves,
 road boundaries and ripples. The diagram uses high-contrast colors over the
-still photo. Only the main scene applies the GPU lighting and water distortion.
+still photo. The lighting demo reuses the scene renderer without rain or water distortion.
+The second figure compares the original frame with Gemini’s left-far-lantern
+edit and the encoded light removal map.

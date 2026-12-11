@@ -90,3 +90,41 @@ footer { margin: 44px auto 0; padding: 28px 0 max(60px,env(safe-area-inset-botto
 .jump, .resume { color: var(--gold); font: inherit; text-decoration: underline; text-underline-offset: .24em; text-decoration-thickness: 1px; text-decoration-color: #edbd8380 }
 .resume { display: block; margin: 6px auto 0; min-height: 38px; font-size: 14px }
 figure { scroll-margin-block: 1rem }
+h1 { font-size: clamp(30px,4vw,50px) }
+#lanterns.interactive { cursor: crosshair; touch-action: pan-y pinch-zoom }
+#light-controls button:before { content:""; width: 8px; height: 8px; border-radius: 50%; border: 1px solid #88949e }
+#light-controls button[aria-pressed="true"]:before { background: #ffbb64; border-color:#ffcf88; box-shadow: 0 0 10px #fa8c31aa }
+#light-controls button[aria-pressed="false"] { color: #a3aeb9 }
+.controls #torch { padding-left: 18px; position: relative }
+#torch:after { content:""; width: 1px; background:var(--line); height:20px; position:absolute; left:0 }
+#passes button { padding:0 3px; border-bottom:2px solid transparent }
+#passes [aria-pressed="true"] { color:var(--gold); border-color:var(--gold) }
+#pass-note { margin-top:10px }
+.copy a:not(.back) { color: var(--gold) }
+.contents { display:flex; flex-wrap:wrap; gap:6px 22px; font-size:14px; margin:28px 0; border-block:1px solid var(--line); padding:16px 0 }
+.contents a { text-decoration:none }
+.contents a:hover { text-decoration:underline }
+h2 { scroll-margin-top:24px }
+details { border-left:2px solid #95704e; padding-left:18px; margin:24px 0; font-size:16px }
+summary { color:var(--gold); cursor:pointer }
+details p { margin:14px 0 0 !important }
+blockquote { margin:8px 0; color:#becbd2 }
+#rain { margin-top:34px; max-width:780px }
+.timing { display:flex; padding:18px 0 24px; margin:30px 0; border-top:1px solid #d7ad795e; justify-content:space-between; color:var(--soft); font-size:15px }
+.timing div { position:relative }
+.timing div:before { content:""; position:absolute; width:9px; height:9px; border-radius:50%; background:var(--gold); top:-23px }
+.timing b { display:block; color:var(--gold); font-weight:500; font-size:21px; font-variant-numeric:tabular-nums }
+.steps { padding-left:1.45em }
+.steps li { padding-left:.3em; margin-bottom:1em }
+.steps li::marker { color:var(--gold) }
+.steps strong { color: var(--ink) }
+@media(max-width:650px){
+  h1 { font-size:clamp(18px,5.8vw,34px); padding-left:0; letter-spacing:.01em }
+  .contents { display:grid; grid-template-columns: repeat(3,1fr); gap:10px; text-align:center }
+  #light-controls button { gap:4px; font-size:clamp(12px,3.25vw,14px) }
+  #light-controls button:before { width:6px; height:6px }
+  .controls #torch { padding-left:8px }
+  .timing { font-size:13px; padding-bottom:4px }
+  .timing b { font-size:17px }
+  .back { font-size:16px }
+}
