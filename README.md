@@ -2,7 +2,7 @@
 
 Small interactive projects you can try in a browser. Each project lives at its own URL and uses relative asset paths.
 
-## [Rainy Night in Fuzhou](https://ajigu-studio.github.io/experiments/fuzhou-rain/)
+## [Rainy Night in Fuzhou](https://experiments.ajigu.com/fuzhou-rain/)
 
 Tap a lantern to switch it on or off. Try changing the rain, shining the flashlight across the alley or inspecting the light layers. Sound starts only when you turn it on.
 
