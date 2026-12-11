@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1019">
+<title>福州的雨夜 · ajigu</title>
+<meta name="description" content="在福州三坊七巷的雨夜，点亮灯笼，听雨，看看水里的倒影。">
+<meta property="og:title" content="福州的雨夜 · ajigu">
+<meta property="og:description" content="点亮三坊七巷的灯笼，调一场自己喜欢的雨。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://ajigu-studio.github.io/experiments/fuzhou-rain/alley.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ajigu-studio.github.io/experiments/fuzhou-rain/">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--ivory:#fff4df;--gold:#ffd19a}
+body{margin:0;height:100dvh;overflow:hidden;background:#09111e;color:var(--ivory);font:14px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;user-select:none}
+#backdrop{position:fixed;inset:-12%;background:center/cover;filter:blur(38px) brightness(.38) saturate(.85)}
+#world{position:fixed;inset:0;margin:auto;overflow:hidden;touch-action:none;isolation:isolate}
+canvas{display:block;width:100%;height:100%}
+#world:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#04081152,transparent 20%,transparent 76%,#03081191);transition:opacity .6s}
+button,input{font:inherit;color:inherit;cursor:pointer;margin:0;border:0;padding:0;outline-offset:5px}
+button{background:none;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold)}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#header,#utilities,#dock,#hint{position:fixed;transition:opacity .5s,transform .5s}
+#header{top:max(32px,env(safe-area-inset-top));left:3.2vw;pointer-events:none;text-shadow:0 2px 12px #000a}
+h1{display:flex;align-items:center;font:500 clamp(27px,2.55vw,46px)/1.2 "Songti SC",STSong,"Noto Serif CJK SC",serif;letter-spacing:.13em;margin:0}
+.seal{font:500 14px/1 "Songti SC",serif;letter-spacing:0;background:#a62b1c;border:1px solid #ebad84;border-radius:4px 3px 5px 2px;margin-left:6px;transform:rotate(-5deg);padding:4px 3px;color:#ffe3c5}
+.sub{font-size:12px;letter-spacing:.25em;opacity:.85;margin-top:11px;padding-left:2px;display:flex;align-items:center;gap:12px}
+.sub i{display:block;width:24px;height:1px;background:currentColor;opacity:.7}
+#utilities{right:3vw;top:max(32px,env(safe-area-inset-top));display:flex;gap:10px}
+.glass{background:rgba(13,17,24,.68);box-shadow:0 4px 30px #0002,inset 0 1px 1px #ffffff0b;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #fff2}
+#utilities button{width:42px;height:42px;border-radius:50%}
+#dock{left:50%;bottom:max(30px,calc(env(safe-area-inset-bottom) + 14px));transform:translateX(-50%);border-radius:36px;display:flex;align-items:center;padding:8px 14px;gap:6px}
+#dock button{height:40px;padding:0 12px;border-radius:24px;font-size:13px;letter-spacing:.05em}
+#dock button[aria-pressed=true]{color:#ffdaa7;background:#e9904030}
+button:hover{color:white;background-color:#ffffff15}
+.divider{width:1px;height:20px;background:#ffffff32;margin:0 7px}
+#rainControl{display:flex;align-items:center;gap:10px;margin:0 9px;color:#ede5d8;white-space:nowrap}
+#rainWord{font-size:13px;width:28px}
+input[type=range]{width:110px;appearance:none;-webkit-appearance:none;background:transparent;height:36px;--level:55%}
+input::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,#ffd39e var(--level),#fff3 var(--level))}
+input::-webkit-slider-thumb{appearance:none;background:#ffebcc;width:13px;height:13px;border-radius:50%;margin-top:-5px;box-shadow:0 0 8px #ffa05966}
+input::-moz-range-track{height:3px;background:#fff5}
+input::-moz-range-progress{background:#ffd39e;height:3px}
+input::-moz-range-thumb{border:0;border-radius:50%;background:#ffebcc}
+#hint{bottom:max(104px,calc(env(safe-area-inset-bottom) + 88px));left:50%;transform:translateX(-50%);font-size:13px;letter-spacing:.12em;white-space:nowrap;text-shadow:0 1px 6px #000,0 0 14px #000;pointer-events:none}
+#hint.fade{opacity:0}
+.lamp{position:absolute;transform:translate(-50%,-50%);min-width:36px;min-height:40px;border-radius:50%;background:none;touch-action:manipulation}
+.lamp:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid #ffe9b5a0;opacity:0;transition:opacity .22s,transform .22s;transform:scale(.8)}
+.lamp:hover,.lamp:active{background:none}
+.lamp:focus-visible:after,.lamp:hover:after{opacity:1;transform:scale(1)}
+.clean #dock,.clean #header,.clean #utilities,.clean #hint,.clean #world:after{opacity:0;pointer-events:none}
+.clean #world{mask-image:none}
+.clean #dock{transform:translate(-50%,12px)}
+.clean .lamp:after{display:none}
+.clean #restore{display:flex}
+#restore{display:none;position:fixed;top:max(18px,env(safe-area-inset-top));right:18px;width:46px;height:46px;opacity:0;border-radius:50%}
+#restore:focus-visible,#restore:hover{opacity:1;background:#0005}
+#notice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:90%;text-align:center;}
+@media(max-aspect-ratio: 11/10){#world{mask-image:linear-gradient(transparent,black 9%,black 91%,transparent)}#header{left:6vw;top:max(5vh,env(safe-area-inset-top))}#utilities{right:5vw;top:max(5vh,env(safe-area-inset-top))}}
+@media(max-width:660px){
+#dock{width:min(94vw,395px);padding:7px 10px;gap:1px;justify-content:space-evenly}
+#dock button{width:40px;padding:0}
+#dock button span{display:none}
+#rainControl{margin:0 4px;gap:7px}
+.divider{margin:0 4px}input[type=range]{width:clamp(64px,21vw,105px)}
+#header{left:5vw}h1{font-size:26px}.sub{font-size:11px;gap:9px}
+#utilities{gap:6px}#utilities button{width:36px;height:36px}#hint{font-size:12px}
+}
+@media(max-height:530px){#header,#utilities{top:15px}h1{font-size:24px}.sub{display:none}#dock{bottom:12px;padding:4px 10px}#hint{bottom:72px;font-size:11px}#utilities button{width:36px;height:36px}}
+#veil{position:fixed;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.32}
+@media(max-aspect-ratio: 4/5){
+#backdrop{filter:blur(27px) brightness(.53) saturate(.85)}
+#header{top:max(11dvh,env(safe-area-inset-top))}#utilities{top:max(11dvh,env(safe-area-inset-top))}
+#dock{bottom:max(8dvh,calc(env(safe-area-inset-bottom) + 16px))}
+#hint{bottom:calc(8dvh + 82px)}
+#world{mask-image:linear-gradient(transparent,black 13%,black 89%,transparent)}
+}
+@media(max-width:355px){h1{font-size:22px}#utilities button{width:32px;height:32px}#rainControl{gap:5px}}
+
+#layers{position:fixed;top:max(86px,calc(env(safe-area-inset-top) + 54px));right:3vw;display:flex;gap:3px;padding:6px;border-radius:17px;flex-wrap:wrap;justify-content:center;max-width:94vw}
+#layers[hidden],.clean #layers,.inspect .lamp,.inspect #dock,.inspect #hint,.inspect #world:after{display:none}
+#layers button{height:33px;padding:0 13px;border-radius:12px;font-size:13px}
+#layers button[aria-pressed=true],#layersToggle[aria-expanded=true]{color:#ffdfaf;background:#e9904040}
+#notice:empty{display:none}#notice{pointer-events:none}
+@media(max-aspect-ratio:4/5){#layers{top:calc(11dvh + 75px);right:4vw;max-width:92vw}#layers button{padding:0 7px;font-size:12px}}
+@media(max-width:370px){#utilities{gap:3px}#layers button{padding:0 5px}}
+@media(max-height:530px){#layers{top:58px}}
+</style>
+</head>
+<body>
+<div id="backdrop"></div>
+<canvas id="veil"></canvas>
+<main id="world" aria-label="三坊七巷雨夜，点灯笼切换明暗，轻点路面激起水纹">
+<canvas id="scene"></canvas>
+</main>
+<div id="header"><h1>福州的雨夜<span class="seal">榕</span></h1><div class="sub">三坊七巷<i></i>凌晨两点</div></div>
+<div id="utilities">
+<button id="layersToggle" aria-label="查看光照分层" class="glass" aria-expanded="false" aria-controls="layers" title="光照分层 (D)"><svg viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></button>
+<button id="hide" class="glass" aria-label="隐藏界面" title="隐藏界面 (H)"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
+<button id="full" class="glass" aria-label="切换全屏" title="切换全屏 (F)"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></svg></button>
+</div>
+<div id="layers" class="glass" hidden><button data-index="0" aria-pressed="true">雨夜</button><button data-index="1" aria-pressed="false">左近灯</button><button data-index="2" aria-pressed="false">右近灯</button><button data-index="3" aria-pressed="false">左远灯</button><button data-index="4" aria-pressed="false">右远灯</button><button data-index="5" aria-pressed="false">深度</button><button data-index="6" aria-pressed="false">法线</button></div>
+<div id="hint" role="status">点灯笼开关灯，轻点积水泛起涟漪</div>
+<div id="dock" class="glass">
+<label id="rainControl"><svg viewBox="0 0 24 24"><path d="M5 14a4.5 4.5 0 0 1 .3-9A6 6 0 0 1 16 6a4.2 4.2 0 1 1 2.2 8M9 13l-1 3m6-3-1 3m-2 2-1 3m7-3-1 3m-10-3-1 3"/></svg><output id="rainWord" for="rain">中雨</output><input id="rain" aria-label="雨量" type="range" min="0" max="100" value="55"></label>
+<i class="divider"></i>
+<button id="lights" aria-label="全部关灯" title="全部关灯 (L)"><svg viewBox="0 0 24 24"><path d="M12 1v2M8 3h8M8 18h8M12 18v4M10 20v2m4-2v2"/><rect x="3.5" y="4" width="17" height="13" rx="6"/><ellipse cx="12" cy="10.5" rx="4" ry="6.5"/></svg><span>关灯</span></button>
+<button id="beam" aria-pressed="false" aria-label="手电筒" title="手电筒 (T)"><svg viewBox="0 0 24 24"><path d="M15 3l6 6-5 5-3 .4-7 7-3.5-3.5 7-7L10 8zM11.5 6.5l6 6M8.4 12.2l3.5 3.5"/></svg><span>手电</span></button>
+<button id="sound" aria-pressed="false" aria-label="雨声" title="雨声 (M)"><svg viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 9v6"/></svg><span>雨声</span></button>
+</div>
+<button id="restore" aria-label="显示界面"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<div id="notice"></div>
+<script src="./renderer.js"></script>
+<script src="./scene.js"></script>
+</body>
+</html>
